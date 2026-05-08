@@ -1,0 +1,111 @@
+:root {
+  --metal-shine: #ffffff;
+  --metal-base: #cfcfcf;
+  --metal-dark: #3a3a3a;
+  --neon-green: #39FF14;
+  --visor-bg: #000000;
+}
+
+.game-hud {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  padding-bottom: 10px; /* Closer to the bottom edge */
+  box-sizing: border-box;
+  z-index: 100;
+}
+
+.panels-container {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  width: 95%;
+  max-width: 1000px;
+  pointer-events: auto;
+}
+
+.game-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 160px; /* Reduced width for compact look */
+}
+
+.panel-label-img {
+  height: auto;
+  width: 45%; /* Smaller labels */
+  max-width: 100px;
+  margin-bottom: -22px; /* Overlap adjustment */
+  z-index: 2;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.5));
+}
+
+.panel-frame {
+  position: relative;
+  width: 100%;
+  min-height: 50px;
+  padding: 8px;
+  border-radius: 12px;
+  box-sizing: border-box;
+  background: linear-gradient(145deg, 
+    #ffffff 0%, 
+    #a0a0a0 10%, 
+    #eeeeee 25%, 
+    #444444 45%, 
+    #dddddd 65%, 
+    #222222 85%, 
+    #ffffff 100%
+  );
+  box-shadow: 0 5px 15px rgba(0,0,0,0.6);
+  overflow: hidden;
+}
+
+.panel-frame::before {
+  content: '';
+  position: absolute;
+  top: 4px; left: 4px; right: 4px; bottom: 4px;
+  border-radius: 10px;
+  background: linear-gradient(to bottom, #1a1a1a 0%, #666 100%);
+  z-index: 0;
+}
+
+.panel-visor {
+  position: relative;
+  background: var(--visor-bg);
+  border-radius: 8px;
+  height: 35px; /* Compact visor height */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid #2a2a2a;
+  box-shadow: inset 0 0 10px rgba(0,0,0,1);
+  z-index: 1;
+}
+
+.panel-text {
+  font-family: 'Arial Black', sans-serif;
+  font-size: clamp(16px, 3vw, 22px); /* Smaller responsive font */
+  font-weight: 900;
+  color: var(--neon-green);
+  text-shadow: 0 0 8px rgba(57, 255, 20, 0.8);
+  background: linear-gradient(to bottom, #fff 25%, var(--neon-green) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.panel-visor::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; height: 50%;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0) 100%);
+}

@@ -1,5 +1,6 @@
 import { AnimatedSprite, Assets, Container, Graphics, Texture, Text } from 'pixi.js';
 import { gsap } from 'gsap';
+import { AudioManager } from '@managers/audio-manager';
 
 export class WinPopup extends Container {
   private overlay: Graphics;
@@ -95,6 +96,9 @@ export class WinPopup extends Container {
     this.alpha = 1;
 
     this.animatedSprite.play();
+    
+    // Play win sound
+    AudioManager.play('audio_coins');
 
     gsap.to(this.overlay, { alpha: 1, duration: 0.3 });
 
@@ -141,6 +145,7 @@ export class WinPopup extends Container {
       });
     };
   }
+
 
   public resize(width: number, height: number): void {
     if (this.animatedSprite) {

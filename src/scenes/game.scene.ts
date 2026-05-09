@@ -1,9 +1,10 @@
 import { Background } from '@components/background';
 import { GameBottom } from '@components/game-botton';
 import { SlotMachine } from '@components/slot-machine';
+import { SoundControl } from '@components/sound-control';
 import { UIContainer } from '@components/ui-container';
 import { WinPopup } from '@components/win-popup';
-import { SceneManager } from '@core/scene-manager';
+import { AudioManager } from '@managers/audio-manager';
 import { IScene } from '@type/index';
 import { AnimatedSprite, Assets, BlurFilter, Container, Graphics, Texture } from 'pixi.js';
 
@@ -17,6 +18,7 @@ export class GameScene extends Container implements IScene {
   private gameBottom: GameBottom;
   private slotMachine: SlotMachine;
   private winPopup: WinPopup;
+  private soundControl: SoundControl;
 
   private balance = 4000;
   private bet = 100;
@@ -129,6 +131,11 @@ export class GameScene extends Container implements IScene {
       this.gameBottom.mainControls.spinBtn.disabled = false;
     };
     this.addChild(this.winPopup);
+
+    this.soundControl = new SoundControl('audio_bg_music');
+    this.soundControl.x = window.innerWidth - 80;
+    this.soundControl.y = 50;
+    this.addChild(this.soundControl);
   }
 
   private onSlotWin(symbol: string): void {
@@ -152,7 +159,6 @@ export class GameScene extends Container implements IScene {
     else if (symbol.includes('Bronze')) winType = 'Big_Win';
     else if (symbol === 'Safe' || symbol === 'Bank') winType = 'Super_Mega_Win';
 
-    // Lógica de Multiplicadores (X)
     let multiplier = 0;
     if (winType === 'Super_Mega_Win') multiplier = 10;
     else if (winType === 'Mega_Win') multiplier = 5;
@@ -160,6 +166,8 @@ export class GameScene extends Container implements IScene {
     else multiplier = 2;
 
     const winAmount = this.bet * multiplier;
+
+    AudioManager.play('audio_win_machine');
 
     this.balance += winAmount;
     this.gameBottom.updateWin(winAmount);
@@ -173,6 +181,10 @@ export class GameScene extends Container implements IScene {
     this.ui.resize(width, height);
     this.persistentUi.resize(width, height);
     this.winPopup.resize(width, height);
+    if (this.soundControl) {
+      this.soundControl.x = width - 80;
+      this.soundControl.y = 50;
+    }
   }
 
 }

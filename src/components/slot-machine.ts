@@ -1,4 +1,5 @@
 import { Container, Graphics, Ticker, Assets, AnimatedSprite, Texture, Sprite } from 'pixi.js';
+import { AudioManager } from '@managers/audio-manager';
 
 function easeOutBack(t: number): number {
   const overshoot = 0.8;
@@ -65,7 +66,6 @@ export class SlotMachine extends Container {
   private machineBg: Sprite;
   private reelsContainer: Container;
   private currentGrid: string[][] = [];
-
   public onWin?: (symbol: string) => void;
   public onSpinEnd?: () => void;
 
@@ -175,9 +175,12 @@ export class SlotMachine extends Container {
     if (this.isSpinning) return;
     this._isSpinning = true;
 
+    // Inicia o áudio de giro com o manager
+    AudioManager.playLoop('audio_spin');
+
     const nextGrid: string[][] = [];
 
-    const winChance = 0.3;
+    const winChance = 1;
     const shouldWin = Math.random() < winChance;
     const forcedWinRow = shouldWin ? Math.floor(Math.random() * this.rows) : -1;
     const forcedSymbol = shouldWin ? this.getRandomSymbol() : '';
@@ -246,8 +249,12 @@ export class SlotMachine extends Container {
 
   private onSpinComplete() {
     this._isSpinning = false;
-    this.checkWin(); // Primeiro verifica se ganhou (isso define o isWinning no GameScene)
-    if (this.onSpinEnd) this.onSpinEnd(); // Depois avisa que o giro acabou
+
+    // Para o áudio de giro com o manager
+    AudioManager.stop('audio_spin');
+
+    this.checkWin();
+    if (this.onSpinEnd) this.onSpinEnd();
   }
 
   public toggleSymbols() {

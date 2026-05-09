@@ -75,28 +75,21 @@ export class WinPopup extends Container {
 
     this.animatedSprite.scale.set(maxScale * 0.15);
     this.animatedSprite.alpha = 1;
-    this.animatedSprite.x = window.innerWidth / 2;
-    this.animatedSprite.y = window.innerHeight / 2;
     this.addChildAt(this.animatedSprite, 1);
 
-    this.overlay.clear();
-    this.overlay.beginFill(0x000000, 0.7);
-    this.overlay.drawRect(0, 0, window.innerWidth, window.innerHeight);
-    this.overlay.endFill();
-    this.overlay.alpha = 0;
-    this.overlay.visible = true;
+    this.updateOverlay(window.innerWidth, window.innerHeight);
 
     this.valueText.text = "$ 0";
     this.valueText.alpha = 0;
     this.valueText.scale.set(0.5);
-    this.valueText.x = window.innerWidth / 2;
-    this.valueText.y = window.innerHeight / 2 + 150;
+    this.valueText.x = 0;
+    this.valueText.y = 200;
 
     this.visible = true;
     this.alpha = 1;
 
     this.animatedSprite.play();
-    
+
     // Play win sound
     AudioManager.play('audio_coins');
 
@@ -147,16 +140,19 @@ export class WinPopup extends Container {
   }
 
 
-  public resize(width: number, height: number): void {
-    if (this.animatedSprite) {
-      this.animatedSprite.x = width / 2;
-      this.animatedSprite.y = height / 2;
-    }
-    this.valueText.x = width / 2;
-    this.valueText.y = height / 2 + 150;
+  private updateOverlay(width: number, height: number): void {
+    const padding = 2000;
     this.overlay.clear();
-    this.overlay.beginFill(0x000000, 0.7);
-    this.overlay.drawRect(0, 0, width, height);
+    this.overlay.beginFill(0x000000, 0.8);
+    this.overlay.drawRect(-width - padding, -height - padding, (width + padding) * 2, (height + padding) * 2);
     this.overlay.endFill();
+    this.overlay.alpha = 0;
+    this.overlay.visible = true;
+  }
+
+  public resize(width: number, height: number): void {
+    this.valueText.x = 0;
+    this.valueText.y = 200;
+    this.updateOverlay(width, height);
   }
 }

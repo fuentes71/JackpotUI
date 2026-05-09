@@ -9,7 +9,7 @@ export class SceneManager {
 
   static init(stage: Container): void {
     this.stage = stage;
-    
+
     // Listen to resizes to propagate to the active scene
     ResizeManager.addListener((width, height, _scale) => {
       if (this.currentScene?.resize) {
@@ -38,12 +38,12 @@ export class SceneManager {
     }
 
     this.currentScene = new SceneClass();
-    
+
     // Trigger resize manually for new scene immediately so elements are placed correctly
     if (this.currentScene.resize) {
       this.currentScene.resize(window.innerWidth, window.innerHeight);
     }
-    
+
     // Initialize scene logic
     if (this.currentScene.init) {
       await this.currentScene.init();

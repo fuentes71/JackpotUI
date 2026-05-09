@@ -14,12 +14,23 @@ SceneManager.registerScene('Game', GameScene);
 // Boot the application
 async function bootstrap() {
   await Game.init('game-container');
-
   try {
-    Assets.add('preloader_bg', '/src/assets/images/preloader_bg.png');
-    await Assets.load('preloader_bg');
+    Assets.add('main_bg', '/src/assets/images/main_bg.png');
+    Assets.add('loader', '/src/assets/images/loader.svg');
+    Assets.add('logo', '/src/assets/images/logo.png');
+
+    for (let i = 0; i <= 60; i++) {
+      const frame = i.toString().padStart(3, '0');
+      Assets.add(`fox_idle_${frame}`, `/src/assets/images/Character/Idle/fox_idle_${frame}.png`);
+    }
+
+    await Assets.load(['main_bg', 'loader', 'logo', ...Array.from({ length: 61 }, (_, i) => `fox_idle_${i.toString().padStart(3, '0')}`)]);
+
+    Game.setBackground('main_bg');
+    Game.initFox(); // Inicializa a raposa (apenas idle por enquanto)
+    Game.setFoxAnimation('idle');
   } catch (error) {
-    console.log('Preloader background not found.');
+    console.log('Initial assets not found.');
   }
 
   SceneManager.goToScene('Preload');

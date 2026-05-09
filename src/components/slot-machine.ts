@@ -85,7 +85,7 @@ export class SlotMachine extends Container {
     logo.anchor.set(0.5, 0);
     logo.x = (this.cols * this.symbolSize) / 2;
     logo.y = -110;
-    logo.scale.set(0.8);
+    logo.scale.set(0.4);
     this.addChild(logo);
 
     // 3. Reels Container
@@ -104,6 +104,8 @@ export class SlotMachine extends Container {
 
     this.drawStaticGrid();
     this.setupMask();
+
+    this.pivot.set((this.cols * this.columnWidth) / 2.3, (this.rows * this.symbolSize) / 2);
   }
 
   private get currentSymbols(): string[] {
@@ -175,7 +177,6 @@ export class SlotMachine extends Container {
     if (this.isSpinning) return;
     this._isSpinning = true;
 
-    // Inicia o áudio de giro com o manager
     AudioManager.playLoop('audio_spin');
 
     const nextGrid: string[][] = [];
@@ -250,7 +251,6 @@ export class SlotMachine extends Container {
   private onSpinComplete() {
     this._isSpinning = false;
 
-    // Para o áudio de giro com o manager
     AudioManager.stop('audio_spin');
 
     this.checkWin();

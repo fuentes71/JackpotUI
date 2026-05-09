@@ -4,16 +4,14 @@ import { SlotMachine } from '@components/slot-machine';
 import { SoundControl } from '@components/sound-control';
 import { UIContainer } from '@components/ui-container';
 import { WinPopup } from '@components/win-popup';
+import { Game } from '@core/game';
 import { AudioManager } from '@managers/audio-manager';
 import { IScene } from '@type/index';
-import { AnimatedSprite, Assets, BlurFilter, Container, Graphics, Texture } from 'pixi.js';
+import { Container } from 'pixi.js';
 
 export class GameScene extends Container implements IScene {
   private ui: UIContainer;
   private persistentUi: UIContainer;
-  private bg: Background;
-  private fox: AnimatedSprite;
-  private foxShadow: Graphics;
 
   private gameBottom: GameBottom;
   private slotMachine: SlotMachine;
@@ -24,68 +22,25 @@ export class GameScene extends Container implements IScene {
   private bet = 100;
   private isWinning = false;
 
-  private foxIdleTextures: Texture[] = [];
-  private foxWinTextures: Texture[] = [];
-
   constructor() {
     super();
 
-    // Background
-    this.bg = new Background('main_bg');
-    this.addChild(this.bg);
-
-    // Persistent UI (matches HomeScene)
     this.persistentUi = new UIContainer();
     this.addChild(this.persistentUi);
 
-    // Fox Animations
-    for (let i = 0; i < 60; i++) {
-      const frame = i.toString().padStart(3, '0');
-      this.foxIdleTextures.push(Assets.get(`fox_idle_${frame}`));
-    }
-    for (let i = 0; i <= 60; i++) {
-      const frame = i.toString().padStart(2, '0');
-      this.foxWinTextures.push(Assets.get(`fox_win_${frame}`));
-    }
+    Game.setFoxAnimation('idle');
 
-    this.fox = new AnimatedSprite(this.foxIdleTextures);
-    this.fox.anchor.set(0.5, 1);
-    this.fox.animationSpeed = 0.5;
-    this.fox.play();
-
-    this.fox.x = 600;
-    this.fox.y = 500;
-    this.fox.scale.set(1.1);
-    this.fox.scale.x = -1.1;
-
-    // Fox Shadow
-    this.foxShadow = new Graphics();
-    this.foxShadow.beginFill(0x000000, 0.5);
-    this.foxShadow.drawEllipse(0, 0, 140, 40);
-    this.foxShadow.endFill();
-    this.foxShadow.x = this.fox.x;
-    this.foxShadow.y = this.fox.y - 10;
-
-    const blurFilter = new BlurFilter();
-    blurFilter.blur = 12;
-    this.foxShadow.filters = [blurFilter];
-
-    this.persistentUi.addChild(this.foxShadow);
-    this.persistentUi.addChild(this.fox);
-
-    // Game UI Container
     this.ui = new UIContainer();
-    this.addChild(this.ui);
+    Game.frontLayer.addChild(this.ui);
 
     // Slot Machine
     this.slotMachine = new SlotMachine();
-    this.slotMachine.x = -500;
-    this.slotMachine.y = -300;
+    this.slotMachine.scale.set(0.8);
     this.slotMachine.onWin = (symbol) => this.onSlotWin(symbol);
     this.slotMachine.onSpinEnd = () => {
       if (!this.isWinning) this.gameBottom.mainControls.spinBtn.disabled = false;
     };
-    this.ui.addChild(this.slotMachine);
+    this.addChild(this.slotMachine);
 
     const betLevels = [10, 20, 50, 100, 200, 500, 1000];
 
@@ -95,9 +50,7 @@ export class GameScene extends Container implements IScene {
         if (this.balance >= this.bet) {
           this.balance -= this.bet;
           this.gameBottom.mainControls.spinBtn.disabled = true;
-
           await this.gameBottom.updateBalance(this.balance);
-
           this.slotMachine.spin();
         } else {
           console.log("Insufficient balance!");
@@ -120,7 +73,10 @@ export class GameScene extends Container implements IScene {
         }
       }
     });
-    this.gameBottom.y = 440;
+    this.gameBottom.scale.set(0.9);
+    this.gameBottom.y = this.height / 1.45;
+    this.gameBottom.x = -150;
+    this.gameBottom.zIndex = 2
     this.ui.addChild(this.gameBottom);
 
     // Win Popup
@@ -130,7 +86,7 @@ export class GameScene extends Container implements IScene {
       this.isWinning = false;
       this.gameBottom.mainControls.spinBtn.disabled = false;
     };
-    this.addChild(this.winPopup);
+    this.ui.addChild(this.winPopup);
 
     this.soundControl = new SoundControl('audio_bg_music');
     this.soundControl.x = window.innerWidth - 80;
@@ -140,17 +96,8 @@ export class GameScene extends Container implements IScene {
 
   private onSlotWin(symbol: string): void {
     this.isWinning = true;
-    if (this.fox) {
-      this.fox.textures = this.foxWinTextures;
-      this.fox.loop = false;
-      this.fox.onComplete = () => {
-        this.fox.textures = this.foxIdleTextures;
-        this.fox.loop = true;
-        this.fox.play();
-        this.fox.onComplete = undefined;
-      };
-      this.fox.gotoAndPlay(0);
-    }
+
+    Game.setFoxAnimation('win');
 
     let winType: 'Big_Win' | 'Mega_Win' | 'Super_Mega_Win' | 'Total_Win' = 'Total_Win';
 
@@ -177,8 +124,13 @@ export class GameScene extends Container implements IScene {
   }
 
   resize(width: number, height: number): void {
-    this.bg.resize(width, height);
     this.ui.resize(width, height);
+
+    if (this.slotMachine) {
+      this.slotMachine.x = width / 2.4;
+      this.slotMachine.y = height / 2 - 10;
+    }
+
     this.persistentUi.resize(width, height);
     this.winPopup.resize(width, height);
     if (this.soundControl) {

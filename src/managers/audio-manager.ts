@@ -5,11 +5,11 @@ export class AudioManager {
   private static activeAudios: Map<string, HTMLAudioElement> = new Map();
   private static currentMusic: HTMLAudioElement | null = null;
   private static fallbackPaths: Record<string, string> = {
-    'audio_win_machine': '/src/assets/sounds/slot_machine.mp3',
-    'audio_coins': '/src/assets/sounds/coins.mp3',
-    'audio_spin': '/src/assets/sounds/spin_machine.mp3',
-    'audio_btn_press': '/src/assets/sounds/btn_press.mp3',
-    'audio_bg_music': '/src/assets/sounds/music_background.mp3',
+    'audio_win_machine': '/assets/sounds/slot_machine.mp3',
+    'audio_coins': '/assets/sounds/coins.mp3',
+    'audio_spin': '/assets/sounds/spin_machine.mp3',
+    'audio_btn_press': '/assets/sounds/btn_press.mp3',
+    'audio_bg_music': '/assets/sounds/music_background.mp3',
   };
 
   static play(soundId: string, volume: number = 0.5): void {

@@ -28,7 +28,7 @@ export class AssetLoader {
     for (let i = 0; i <= count; i++) {
       const frame = i.toString().padStart(padding, '0');
       const key = keyPrefix ? `${keyPrefix}_${frame}` : `${fileName}_${frame}`;
-      assets[key] = `/src/assets/images/${folderPath}/${fileName}_${frame}.png`;
+      assets[key] = `/assets/images/${folderPath}/${fileName}_${frame}.png`;
     }
   }
 }

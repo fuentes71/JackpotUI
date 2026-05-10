@@ -12,9 +12,9 @@ async function bootstrap() {
   await Game.init('game-container');
   try {
     const initialAssets: Record<string, string> = {
-      'main_bg': '/src/assets/images/main_bg.png',
-      'loader': '/src/assets/images/loader.svg',
-      'logo': '/src/assets/images/logo.png'
+      'main_bg': '/assets/images/main_bg.png',
+      'loader': '/assets/images/loader.svg',
+      'logo': '/assets/images/logo.png'
     };
 
     AssetLoader.addFrames(initialAssets, 'Character/Idle', 'fox_idle', 60, 3);

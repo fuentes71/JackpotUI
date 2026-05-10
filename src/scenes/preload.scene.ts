@@ -12,22 +12,22 @@ export class PreloadScene extends Container implements IScene {
 
   async init(): Promise<void> {
     const assets: Record<string, string> = {
-      'label_balance': '/src/assets/images/panels/balance.png',
-      'label_win': '/src/assets/images/panels/win.png',
-      'label_bet': '/src/assets/images/panels/bet.png',
-      'btn_spin': '/src/assets/images/main_button/red_button.svg',
-      'btn_change': '/src/assets/images/main_button/button_change_machine.svg',
-      'btn_base_change': '/src/assets/images/main_button/base_button_change.svg',
-      'btn_base_spin': '/src/assets/images/main_button/main_button.svg',
-      'btn_value': '/src/assets/images/main_button/button_value.svg',
-      'machine_main': '/src/assets/images/main_machine.svg',
+      'label_balance': '/assets/images/panels/balance.png',
+      'label_win': '/assets/images/panels/win.png',
+      'label_bet': '/assets/images/panels/bet.png',
+      'btn_spin': '/assets/images/main_button/red_button.svg',
+      'btn_change': '/assets/images/main_button/button_change_machine.svg',
+      'btn_base_change': '/assets/images/main_button/base_button_change.svg',
+      'btn_base_spin': '/assets/images/main_button/main_button.svg',
+      'btn_value': '/assets/images/main_button/button_value.svg',
+      'machine_main': '/assets/images/main_machine.svg',
       'btn_sound_on': 'https://unpkg.com/lucide-static@latest/icons/volume-2.svg',
       'btn_sound_off': 'https://unpkg.com/lucide-static@latest/icons/volume-x.svg',
-      'audio_win_machine': '/src/assets/sounds/slot_machine.mp3',
-      'audio_coins': '/src/assets/sounds/coins.mp3',
-      'audio_spin': '/src/assets/sounds/spin_machine.mp3',
-      'audio_btn_press': '/src/assets/sounds/btn_press.mp3',
-      'audio_bg_music': '/src/assets/sounds/music_background.mp3',
+      'audio_win_machine': '/assets/sounds/slot_machine.mp3',
+      'audio_coins': '/assets/sounds/coins.mp3',
+      'audio_spin': '/assets/sounds/spin_machine.mp3',
+      'audio_btn_press': '/assets/sounds/btn_press.mp3',
+      'audio_bg_music': '/assets/sounds/music_background.mp3',
     };
 
     const coinTypes = ['Golden_coin_1', 'Golden_coin_4', 'Silver_coin_1', 'Silver_coin_4', 'Bronze_coin_1'];

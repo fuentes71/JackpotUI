@@ -20,7 +20,7 @@ export class GameBottom extends Container {
     this.betPanel = new UIPanel('label_bet', this.betValue, 0.6, 1.5);
     this.mainControls = new MainButton(callbacks);
     this.mainControls.scale.set(0.8);
-    this.mainControls.y = -20;
+    this.mainControls.y = -40;
     this.mainControls.x = 550;
 
     const gap = 240;

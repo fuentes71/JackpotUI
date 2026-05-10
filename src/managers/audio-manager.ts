@@ -7,7 +7,7 @@ export class AudioManager {
   private static fallbackPaths: Record<string, string> = {
     'audio_win_machine': '/src/assets/sounds/slot_machine.mp3',
     'audio_coins': '/src/assets/sounds/coins.mp3',
-    'audio_spin': '/src/assets/sounds/spin_achine.mp3',
+    'audio_spin': '/src/assets/sounds/spin_machine.mp3',
     'audio_btn_press': '/src/assets/sounds/btn_press.mp3',
     'audio_bg_music': '/src/assets/sounds/music_background.mp3',
   };

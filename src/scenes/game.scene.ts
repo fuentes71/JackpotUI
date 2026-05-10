@@ -56,7 +56,6 @@ export class GameScene extends Container implements IScene {
           await this.gameBottom.updateBalance(this.balance);
           this.slotMachine.spin();
         } else {
-          console.log("Insufficient balance!");
           this.gameBottom.mainControls.spinBtn.disabled = false;
         }
       },
@@ -78,7 +77,7 @@ export class GameScene extends Container implements IScene {
     });
     this.gameBottom.scale.set(0.7);
     this.gameBottom.y = this.height / 2;
-    this.gameBottom.x = -43;
+    this.gameBottom.x = -30;
     this.gameBottom.zIndex = 2
     this.ui.addChild(this.gameBottom);
 
@@ -116,7 +115,7 @@ export class GameScene extends Container implements IScene {
     else multiplier = 2;
 
     const winAmount = this.bet * multiplier;
-    AudioManager.play('audio_spin');
+    AudioManager.play('audio_win_machine');
 
     this.balance += winAmount;
     this.gameBottom.updateWin(winAmount);

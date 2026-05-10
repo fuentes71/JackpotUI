@@ -181,7 +181,7 @@ export class SlotMachine extends Container {
 
     const nextGrid: string[][] = [];
 
-    const winChance = 1;
+    const winChance = 0.3;
     const shouldWin = Math.random() < winChance;
     const forcedWinRow = shouldWin ? Math.floor(Math.random() * this.rows) : -1;
     const forcedSymbol = shouldWin ? this.getRandomSymbol() : '';

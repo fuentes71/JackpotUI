@@ -170,8 +170,8 @@ export class Game {
       this.persistentFox.scale.set(0.7);
       this.persistentFox.scale.x = -0.7;
 
-      this.persistentFox.x = this.app.screen.width / 1.4;
-      this.persistentFox.y = this.app.screen.height / 1.12;
+      this.persistentFox.x = this.app.screen.width / 1.32;
+      this.persistentFox.y = this.app.screen.height / 1.1;
 
       this.persistentFoxShadow.x = this.persistentFox.x;
       this.persistentFoxShadow.y = this.persistentFox.y - 10;

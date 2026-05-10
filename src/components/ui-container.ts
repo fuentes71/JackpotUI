@@ -5,8 +5,8 @@ export class UIContainer extends Container {
     super();
   }
 
-  resize(screenWidth: number, screenHeight: number): void {
-    this.scale.set(1);
+  resize(screenWidth: number, screenHeight: number, scale?: number): void {
+    this.scale.set(scale ?? 1);
     this.x = screenWidth / 2;
     this.y = screenHeight / 2;
   }

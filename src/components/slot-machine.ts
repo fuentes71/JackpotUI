@@ -279,7 +279,6 @@ export class SlotMachine extends Container {
   }
 
   private checkWin() {
-    let won = false;
 
     for (let j = 0; j < this.rows; j++) {
       const firstSymbol = this.currentGrid[0][j];
@@ -293,7 +292,6 @@ export class SlotMachine extends Container {
       }
 
       if (isLineWin) {
-        won = true;
         this.highlightWinLine(j);
         if (this.onWin) this.onWin(firstSymbol);
       }

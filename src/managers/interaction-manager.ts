@@ -1,5 +1,3 @@
-import { Container } from 'pixi.js';
-
 export class InteractionManager {
   private static _isInteractive = true;
 

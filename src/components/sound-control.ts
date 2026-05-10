@@ -12,7 +12,6 @@ export class SoundControl extends Container {
     super();
     this.musicKey = musicKey;
 
-    // Background branco redondo
     this.bg = new Graphics();
     this.bg.beginFill(0xFFFFFF);
     this.bg.drawCircle(0, 0, 30);
@@ -22,15 +21,14 @@ export class SoundControl extends Container {
     this.iconSprite = Sprite.from(Assets.get('btn_sound_on'));
     this.iconSprite.anchor.set(0.5);
     this.iconSprite.scale.set(0.5);
-    this.iconSprite.tint = 0x000000; // Ícone preto sobre fundo branco
+    this.iconSprite.tint = 0x000000;
     this.addChild(this.iconSprite);
 
     this.isMuted = AudioManager.isMuted();
     this.updateIcon();
 
     this.setupInteractions();
-    
-    // Start music
+
     AudioManager.playMusic(this.musicKey);
   }
 
@@ -44,7 +42,6 @@ export class SoundControl extends Container {
 
     this.on('pointerup', () => {
       gsap.to(this.scale, { x: 1, y: 1, duration: 0.1 });
-      // Removido som de clique conforme pedido
       this.toggleMute();
     });
 

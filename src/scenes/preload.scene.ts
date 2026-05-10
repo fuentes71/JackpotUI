@@ -1,44 +1,14 @@
-import { Container, Graphics, Text, Assets } from 'pixi.js';
-import { IScene } from '@type/index';
 import { AssetLoader } from '@core/asset-loader';
-import { SceneManager } from '@core/scene-manager';
-import { Background } from '@components/background';
 import { Game } from '@core/game';
+import { SceneManager } from '@core/scene-manager';
+import { IScene } from '@type/index';
+import { Container } from 'pixi.js';
 
 export class PreloadScene extends Container implements IScene {
-  private progressBg: Graphics;
-  private progressBar: Graphics;
-  private progressText: Text;
 
   constructor() {
     super();
 
-    // Progress bar background
-    this.progressBg = new Graphics();
-    this.progressBg.beginFill(0x000000, 0.5);
-    this.progressBg.drawRoundedRect(-200, 0, 400, 15, 10);
-    this.progressBg.endFill();
-    this.progressBg.x = window.innerWidth / 2;
-    this.progressBg.y = window.innerHeight / 2 + 100;
-    this.addChild(this.progressBg);
-
-    // Progress bar
-    this.progressBar = new Graphics();
-    this.progressBar.x = this.progressBg.x;
-    this.progressBar.y = this.progressBg.y;
-    this.addChild(this.progressBar);
-
-    // Progress text
-    this.progressText = new Text('0%', {
-      fontFamily: 'Arial',
-      fontSize: 18,
-      fill: 0xFFFFFF,
-      fontWeight: 'bold'
-    });
-    this.progressText.anchor.set(0.5);
-    this.progressText.x = window.innerWidth / 2;
-    this.progressText.y = window.innerHeight / 2 + 130;
-    this.addChild(this.progressText);
   }
 
   async init(): Promise<void> {
@@ -100,39 +70,16 @@ export class PreloadScene extends Container implements IScene {
       assets[`fox_win_${frame}`] = `/src/assets/images/Character/Win/Win_${frame}.png`;
     }
 
-    await AssetLoader.load(assets, (ratio) => {
-      this.updateProgress(ratio);
-    });
+    await AssetLoader.load(assets);
 
-    // Inicializa a raposa persistente no core
     Game.initFox();
 
     await this.transitionToHome();
   }
 
-  private updateProgress(ratio: number): void {
-    const percent = Math.floor(ratio * 100);
-    this.progressText.text = `${percent}%`;
-
-    this.progressBar.clear();
-    this.progressBar.beginFill(0x39FF14);
-    this.progressBar.drawRoundedRect(-200, 0, 400 * ratio, 15, 10);
-    this.progressBar.endFill();
-  }
-
   private async transitionToHome(): Promise<void> {
     Game.setLoaderVisible(false);
     SceneManager.goToScene('Game');
-  }
-
-  resize(width: number, height: number): void {
-
-    this.progressBg.x = width / 2;
-    this.progressBg.y = height / 2 + 100;
-    this.progressBar.x = this.progressBg.x;
-    this.progressBar.y = this.progressBg.y;
-    this.progressText.x = width / 2;
-    this.progressText.y = height / 2 + 130;
   }
 
   destroyScene(): void {

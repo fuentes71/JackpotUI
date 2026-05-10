@@ -1,15 +1,9 @@
 import { Assets } from 'pixi.js';
 
-/**
- * Simple Audio Manager.
- * Handles sound effects, looping audio, and global mute state.
- */
 export class AudioManager {
   private static muted = false;
   private static activeAudios: Map<string, HTMLAudioElement> = new Map();
   private static currentMusic: HTMLAudioElement | null = null;
-
-  // Fallback paths for known audio assets
   private static fallbackPaths: Record<string, string> = {
     'audio_win_machine': '/src/assets/sounds/slot_machine.mp3',
     'audio_coins': '/src/assets/sounds/coins.mp3',
@@ -94,15 +88,9 @@ export class AudioManager {
       }
     }
 
-    // 2. Try fallback map
-    if (this.fallbackPaths[soundId]) {
-      return this.fallbackPaths[soundId];
-    }
+    if (this.fallbackPaths[soundId]) return this.fallbackPaths[soundId];
 
-    // 3. Last resort: check if soundId itself is a path
-    if (soundId.startsWith('/') || soundId.includes('.mp3')) {
-      return soundId;
-    }
+    if (soundId.startsWith('/') || soundId.includes('.mp3')) return soundId;
 
     console.warn(`AudioManager: Asset not found for ID: ${soundId}`);
     return null;
@@ -111,7 +99,6 @@ export class AudioManager {
   static toggleMute(): boolean {
     this.muted = !this.muted;
 
-    // Pause or resume all active loops
     this.activeAudios.forEach(audio => {
       if (this.muted) {
         audio.pause();
@@ -120,7 +107,6 @@ export class AudioManager {
       }
     });
 
-    // Pause or resume music
     if (this.currentMusic) {
       if (this.muted) {
         this.currentMusic.pause();

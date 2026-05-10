@@ -1,6 +1,7 @@
 import { Container, Sprite, Assets, FederatedPointerEvent } from 'pixi.js';
 import gsap from 'gsap';
 import { AudioManager } from '@managers/audio-manager';
+import { InteractionManager } from '@managers/interaction-manager';
 
 export class UIValueButton extends Container {
   private iconSprite: Sprite;
@@ -31,12 +32,12 @@ export class UIValueButton extends Container {
     this.cursor = 'pointer';
 
     this.on('pointerdown', () => {
-      if (this.disabled) return;
+      if (this.disabled || !InteractionManager.isInteractive) return;
       gsap.to(this.iconSprite, { y: 3, duration: 0.1 });
     });
 
     this.on('pointerup', (e: FederatedPointerEvent) => {
-      if (this.disabled) return;
+      if (this.disabled || !InteractionManager.isInteractive) return;
       gsap.to(this.iconSprite, { y: 0, duration: 0.1 });
 
       AudioManager.play('audio_btn_press');

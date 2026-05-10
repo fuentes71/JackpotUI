@@ -1,6 +1,7 @@
 import { Container, Sprite, Assets } from 'pixi.js';
 import gsap from 'gsap';
 import { AudioManager } from '@managers/audio-manager';
+import { InteractionManager } from '@managers/interaction-manager';
 
 export class UIButton extends Container {
   private iconSprite: Sprite;
@@ -30,12 +31,12 @@ export class UIButton extends Container {
     this.cursor = 'pointer';
 
     this.on('pointerdown', () => {
-      if (this.disabled) return;
+      if (this.disabled || !InteractionManager.isInteractive) return;
       gsap.to(this.iconSprite, { y: 5, duration: 0.1 });
     });
 
     this.on('pointerup', () => {
-      if (this.disabled) return;
+      if (this.disabled || !InteractionManager.isInteractive) return;
 
       AudioManager.play('audio_btn_press');
 

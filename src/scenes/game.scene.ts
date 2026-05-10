@@ -1,10 +1,10 @@
-import { Background } from '@components/background';
 import { GameBottom } from '@components/game-botton';
 import { SlotMachine } from '@components/slot-machine';
 import { SoundControl } from '@components/sound-control';
 import { UIContainer } from '@components/ui-container';
 import { WinPopup } from '@components/win-popup';
 import { Game } from '@core/game';
+import { InteractionManager } from '@managers/interaction-manager';
 import { AudioManager } from '@managers/audio-manager';
 import { IScene } from '@type/index';
 import { Container } from 'pixi.js';
@@ -33,12 +33,14 @@ export class GameScene extends Container implements IScene {
     this.ui = new UIContainer();
     Game.frontLayer.addChild(this.ui);
 
-    // Slot Machine
     this.slotMachine = new SlotMachine();
     this.slotMachine.scale.set(0.8);
     this.slotMachine.onWin = (symbol) => this.onSlotWin(symbol);
     this.slotMachine.onSpinEnd = () => {
-      if (!this.isWinning) this.gameBottom.mainControls.spinBtn.disabled = false;
+      if (!this.isWinning) {
+        this.gameBottom.mainControls.spinBtn.disabled = false;
+        InteractionManager.setInteractive(true);
+      }
     };
     this.addChild(this.slotMachine);
 
@@ -50,6 +52,7 @@ export class GameScene extends Container implements IScene {
         if (this.balance >= this.bet) {
           this.balance -= this.bet;
           this.gameBottom.mainControls.spinBtn.disabled = true;
+          InteractionManager.setInteractive(false);
           await this.gameBottom.updateBalance(this.balance);
           this.slotMachine.spin();
         } else {
@@ -79,12 +82,12 @@ export class GameScene extends Container implements IScene {
     this.gameBottom.zIndex = 2
     this.ui.addChild(this.gameBottom);
 
-    // Win Popup
     this.winPopup = new WinPopup();
     this.winPopup.visible = false;
     this.winPopup.onComplete = () => {
       this.isWinning = false;
       this.gameBottom.mainControls.spinBtn.disabled = false;
+      InteractionManager.setInteractive(true);
     };
     this.ui.addChild(this.winPopup);
 
@@ -96,8 +99,8 @@ export class GameScene extends Container implements IScene {
 
   private onSlotWin(symbol: string): void {
     this.isWinning = true;
-
     Game.setFoxAnimation('win');
+    InteractionManager.setInteractive(false);
 
     let winType: 'Big_Win' | 'Mega_Win' | 'Super_Mega_Win' | 'Total_Win' = 'Total_Win';
 
@@ -138,5 +141,4 @@ export class GameScene extends Container implements IScene {
       this.soundControl.y = 50;
     }
   }
-
 }

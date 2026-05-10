@@ -3,15 +3,11 @@ import { Assets } from 'pixi.js';
 import { Game } from '@core/game';
 import { SceneManager } from '@core/scene-manager';
 import { PreloadScene } from '@scenes/preload.scene';
-import { HomeScene } from '@scenes/home.scene';
 import { GameScene } from '@scenes/game.scene';
 
-// Register all scenes upfront
 SceneManager.registerScene('Preload', PreloadScene);
-SceneManager.registerScene('Home', HomeScene);
 SceneManager.registerScene('Game', GameScene);
 
-// Boot the application
 async function bootstrap() {
   await Game.init('game-container');
   try {
@@ -27,8 +23,9 @@ async function bootstrap() {
     await Assets.load(['main_bg', 'loader', 'logo', ...Array.from({ length: 61 }, (_, i) => `fox_idle_${i.toString().padStart(3, '0')}`)]);
 
     Game.setBackground('main_bg');
-    Game.initFox(); // Inicializa a raposa (apenas idle por enquanto)
+    Game.initFox();
     Game.setFoxAnimation('idle');
+    Game.setLoaderVisible(true);
   } catch (error) {
     console.log('Initial assets not found.');
   }

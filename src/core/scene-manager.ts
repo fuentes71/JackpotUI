@@ -10,11 +10,8 @@ export class SceneManager {
   static init(stage: Container): void {
     this.stage = stage;
 
-    // Listen to resizes to propagate to the active scene
     ResizeManager.addListener((width, height, _scale) => {
-      if (this.currentScene?.resize) {
-        this.currentScene.resize(width, height);
-      }
+      if (this.currentScene?.resize) this.currentScene.resize(width, height);
     });
   }
 
@@ -24,42 +21,27 @@ export class SceneManager {
 
   static async goToScene(name: string): Promise<void> {
     if (this.currentScene) {
-      if (this.currentScene.destroyScene) {
-        this.currentScene.destroyScene();
-      }
+      if (this.currentScene.destroyScene) this.currentScene.destroyScene();
+
       this.stage.removeChild(this.currentScene);
       this.currentScene.destroy({ children: true });
     }
 
     const SceneClass = this.scenes.get(name);
-    if (!SceneClass) {
-      console.error(`Scene ${name} not found!`);
-      return;
-    }
+    if (!SceneClass) return;
 
     this.currentScene = new SceneClass();
 
-    // Trigger resize manually for new scene immediately so elements are placed correctly
-    if (this.currentScene.resize) {
-      this.currentScene.resize(window.innerWidth, window.innerHeight);
-    }
+    if (this.currentScene.resize) this.currentScene.resize(window.innerWidth, window.innerHeight);
 
-    // Initialize scene logic
-    if (this.currentScene.init) {
-      await this.currentScene.init();
-    }
+    if (this.currentScene.init) await this.currentScene.init();
 
     this.stage.addChild(this.currentScene);
 
-    // Call start
-    if (this.currentScene.start) {
-      await this.currentScene.start();
-    }
+    if (this.currentScene.start) await this.currentScene.start();
   }
 
   static update(delta: number): void {
-    if (this.currentScene?.update) {
-      this.currentScene.update(delta);
-    }
+    if (this.currentScene?.update) this.currentScene.update(delta);
   }
 }

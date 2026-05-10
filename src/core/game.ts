@@ -13,9 +13,7 @@ export class Game {
 
   static get backLayer(): Container { return this.sceneBackContainer; }
   static get frontLayer(): Container { return this.sceneFrontContainer; }
-  static get screen(): { width: number; height: number } {
-    return this.app.screen;
-  }
+  static get screen(): { width: number; height: number } { return this.app.screen; }
 
   private static persistentBg: Sprite | null = null;
   private static persistentLoader: Sprite | null = null;

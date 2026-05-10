@@ -10,15 +10,13 @@ export class SpinButton extends Container {
     super();
     this.onClick = onClick;
 
-    // Fixed Base
     this.baseSprite = Sprite.from(Assets.get('btn_base_spin'));
     this.baseSprite.anchor.set(0.5);
     this.addChild(this.baseSprite);
 
-    // Interactive Bulb (No Text, as requested)
     this.bulbSprite = Sprite.from(Assets.get('btn_spin'));
     this.bulbSprite.anchor.set(0.5);
-    this.bulbSprite.scale.set(0.7); // Reduced scale to fit
+    this.bulbSprite.scale.set(0.7);
     this.addChild(this.bulbSprite);
 
     this.setupInteractions();

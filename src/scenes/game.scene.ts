@@ -1,4 +1,4 @@
-import { GameBottom } from '@components/game-botton';
+import { GameBottom } from '@components/game-bottom';
 import { SlotMachine } from '@components/slot-machine';
 import { SoundControl } from '@components/sound-control';
 import { UIContainer } from '@components/ui-container';
@@ -76,9 +76,9 @@ export class GameScene extends Container implements IScene {
         }
       }
     });
-    this.gameBottom.scale.set(0.9);
-    this.gameBottom.y = this.height / 1.45;
-    this.gameBottom.x = -150;
+    this.gameBottom.scale.set(0.7);
+    this.gameBottom.y = this.height / 2;
+    this.gameBottom.x = -43;
     this.gameBottom.zIndex = 2
     this.ui.addChild(this.gameBottom);
 
@@ -116,8 +116,7 @@ export class GameScene extends Container implements IScene {
     else multiplier = 2;
 
     const winAmount = this.bet * multiplier;
-
-    AudioManager.play('audio_win_machine');
+    AudioManager.play('audio_spin');
 
     this.balance += winAmount;
     this.gameBottom.updateWin(winAmount);

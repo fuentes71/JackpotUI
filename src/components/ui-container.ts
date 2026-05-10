@@ -1,5 +1,4 @@
 import { Container } from 'pixi.js';
-import { calculateScaleFactor } from '@utils/responsive';
 
 export class UIContainer extends Container {
   constructor() {
@@ -7,9 +6,7 @@ export class UIContainer extends Container {
   }
 
   resize(screenWidth: number, screenHeight: number): void {
-    const scale = calculateScaleFactor(screenWidth, screenHeight);
-
-    this.scale.set(scale);
+    this.scale.set(1);
     this.x = screenWidth / 2;
     this.y = screenHeight / 2;
   }

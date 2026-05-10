@@ -1,10 +1,10 @@
 import { Application } from 'pixi.js';
-import { calculateScaleFactor } from '@utils/responsive';
+
 
 export class ResizeManager {
   private static app: Application;
   private static listeners: ((width: number, height: number, scale: number) => void)[] = [];
-  
+
   static init(app: Application): void {
     this.app = app;
     window.addEventListener('resize', this.onResize.bind(this));
@@ -24,13 +24,8 @@ export class ResizeManager {
     const width = window.innerWidth;
     const height = window.innerHeight;
 
-    // Resize renderer
     this.app.renderer.resize(width, height);
 
-    // Calculate global scale
-    const scale = calculateScaleFactor(width, height);
-
-    // Notify listeners
-    this.listeners.forEach(listener => listener(width, height, scale));
+    this.listeners.forEach(listener => listener(width, height, 1));
   }
 }

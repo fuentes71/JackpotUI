@@ -11,9 +11,6 @@ body {
   overflow: hidden;
   background-color: #000;
   touch-action: none;
-
-  --neon-green: #39FF14;
-  --visor-bg: #000000;
 }
 
 #game-container {

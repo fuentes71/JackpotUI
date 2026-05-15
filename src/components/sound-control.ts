@@ -1,5 +1,5 @@
 import { Container, Sprite, Assets, Graphics } from 'pixi.js';
-import gsap from 'gsap';
+import { tween, killTweensOf } from '../utils/animation';
 import { AudioManager } from '@managers/audio-manager';
 
 export class SoundControl extends Container {
@@ -37,16 +37,16 @@ export class SoundControl extends Container {
     this.cursor = 'pointer';
 
     this.on('pointerdown', () => {
-      gsap.to(this.scale, { x: 0.9, y: 0.9, duration: 0.1 });
+      tween(this.scale, { x: 0.9, y: 0.9 }, 0.1, (t) => t);
     });
 
     this.on('pointerup', () => {
-      gsap.to(this.scale, { x: 1, y: 1, duration: 0.1 });
+      tween(this.scale, { x: 1, y: 1 }, 0.1, (t) => t);
       this.toggleMute();
     });
 
     this.on('pointerupoutside', () => {
-      gsap.to(this.scale, { x: 1, y: 1, duration: 0.1 });
+      tween(this.scale, { x: 1, y: 1 }, 0.1, (t) => t);
     });
   }
 
@@ -65,9 +65,8 @@ export class SoundControl extends Container {
     this.updateIcon();
   }
 
-  public destroyComponent() {
-    gsap.killTweensOf(this.scale);
+  public destroy(options?: any) {
+    killTweensOf(this.scale);
+    super.destroy(options);
   }
 }
-
-

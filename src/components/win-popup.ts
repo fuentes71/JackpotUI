@@ -1,5 +1,5 @@
-import { AnimatedSprite, Assets, Container, Graphics, Texture, Text } from 'pixi.js';
-import { gsap } from 'gsap';
+import { AnimatedSprite, Assets, Container, Graphics, Texture, Text, Sprite } from 'pixi.js';
+import { tween, killTweensOf, easeOutBack } from '../utils/animation';
 import { AudioManager } from '@managers/audio-manager';
 
 export class WinPopup extends Container {
@@ -46,13 +46,12 @@ export class WinPopup extends Container {
   }
 
   public show(type: 'Big_Win' | 'Mega_Win' | 'Super_Mega_Win' | 'Total_Win', value: number): void {
-    // Limpa animações anteriores
-    gsap.killTweensOf(this);
-    gsap.killTweensOf(this.overlay);
-    gsap.killTweensOf(this.valueText);
+    killTweensOf(this);
+    killTweensOf(this.overlay);
+    killTweensOf(this.valueText);
 
     if (this.animatedSprite) {
-      gsap.killTweensOf(this.animatedSprite);
+      killTweensOf(this.animatedSprite);
       this.removeChild(this.animatedSprite);
       this.animatedSprite.destroy();
       this.animatedSprite = null;
@@ -93,66 +92,90 @@ export class WinPopup extends Container {
     // Play win sound
     AudioManager.play('audio_coins');
 
-    gsap.to(this.overlay, { alpha: 1, duration: 0.3 });
+    tween(this.overlay, { alpha: 1 }, 0.3, (t) => t);
 
-    // Animação da imagem
-    gsap.to(this.animatedSprite.scale, {
-      x: maxScale,
-      y: maxScale,
-      duration: 1,
-      ease: 'back.out(1)',
-    });
+    tween(this.animatedSprite.scale, { x: maxScale, y: maxScale }, 1, easeOutBack);
 
-    // Animação do Texto
-    gsap.to(this.valueText, {
-      alpha: 1,
-      scale: 1,
-      duration: 0.8,
-      delay: 0.2,
-      ease: 'back.out(1.5)'
-    });
+    tween(this.valueText, { alpha: 1, scale: 1 }, 0.8, easeOutBack, undefined, 0.2);
 
-    // Contador de Valor
     const counter = { val: 0 };
-    gsap.to(counter, {
-      val: value,
-      duration: 1.5,
-      delay: 0.3,
-      onUpdate: () => {
-        this.valueText.text = `$ ${Math.floor(counter.val).toLocaleString()}`;
-      }
+    tween(counter, { val: value }, 1.5, (t) => t, () => { }, 0.3, () => {
+      this.valueText.text = `$ ${Math.floor(counter.val).toLocaleString()}`;
     });
 
     this.animatedSprite.onComplete = () => {
-      gsap.to(this, {
-        alpha: 0,
-        duration: 1.5,
-        delay: 1,
-        onComplete: () => {
-          this.visible = false;
-          this.alpha = 1;
-          this.overlay.alpha = 0;
-          this.overlay.visible = false;
-          if (this.onComplete) this.onComplete();
-        }
-      });
+      tween(this, { alpha: 0 }, 0.5, (t) => t, () => {
+        this.visible = false;
+        this.alpha = 1;
+        this.overlay.alpha = 0;
+        this.overlay.visible = false;
+        if (this.onComplete) this.onComplete();
+      }, 1.5);
     };
+  }
+
+  public showSpecial(assetId: string): void {
+  killTweensOf(this);
+    killTweensOf(this.overlay);
+  killTweensOf(this.valueText);
+
+  if(this.animatedSprite) {
+  killTweensOf(this.animatedSprite);
+  this.removeChild(this.animatedSprite);
+  this.animatedSprite.destroy();
+  this.animatedSprite = null;
+}
+
+const texture = Assets.get(assetId);
+if (!texture) return;
+
+const sprite = new Sprite(texture);
+sprite.anchor.set(0.5);
+sprite.scale.set(0.15);
+sprite.alpha = 1;
+this.addChildAt(sprite, 1);
+
+this.updateOverlay(window.innerWidth, window.innerHeight);
+
+this.valueText.text = "";
+this.valueText.alpha = 0;
+
+this.visible = true;
+this.alpha = 1;
+
+AudioManager.play('audio_win_machine');
+
+tween(this.overlay, { alpha: 1 }, 0.3, (t) => t);
+
+const maxScale = Math.min(700 / sprite.texture.width, 550 / sprite.texture.height, 1.5);
+
+sprite.scale.set(0.5);
+tween(sprite.scale, { x: maxScale, y: maxScale }, 1, easeOutBack);
+
+    tween(this, { alpha: 0 }, 1.0, (t) => t, () => {
+      this.visible = false;
+      this.alpha = 1;
+      this.overlay.alpha = 0;
+      this.removeChild(sprite);
+      sprite.destroy();
+      if (this.onComplete) this.onComplete();
+    }, 3.0);
   }
 
 
   private updateOverlay(width: number, height: number): void {
-    const padding = 2000;
-    this.overlay.clear();
-    this.overlay.beginFill(0x000000, 0.8);
-    this.overlay.drawRect(-width - padding, -height - padding, (width + padding) * 2, (height + padding) * 2);
-    this.overlay.endFill();
-    this.overlay.alpha = 0;
-    this.overlay.visible = true;
-  }
+  const padding = 2000;
+  this.overlay.clear();
+  this.overlay.beginFill(0x000000, 0.8);
+  this.overlay.drawRect(-width - padding, -height - padding, (width + padding) * 2, (height + padding) * 2);
+  this.overlay.endFill();
+  this.overlay.alpha = 0;
+  this.overlay.visible = true;
+}
 
   public resize(width: number, height: number): void {
-    this.valueText.x = 0;
-    this.valueText.y = 200;
-    this.updateOverlay(width, height);
-  }
+  this.valueText.x = 0;
+  this.valueText.y = 200;
+  this.updateOverlay(width, height);
+}
 }

@@ -1,86 +1,93 @@
-import { Container, Graphics, Ticker, Assets, AnimatedSprite, Texture, Sprite } from 'pixi.js';
+import { Container, Graphics, Ticker, Assets, AnimatedSprite, Texture, Sprite, BlurFilter } from 'pixi.js';
 import { AudioManager } from '@managers/audio-manager';
-
-function easeOutBack(t: number): number {
-  const overshoot = 0.8;
-  return --t * t * ((overshoot + 1) * t + overshoot) + 1;
-}
-
-function tween(
-  target: any,
-  props: { y?: number; alpha?: number },
-  durationSeconds: number,
-  ease: (t: number) => number,
-  onComplete?: () => void,
-  delaySeconds: number = 0
-) {
-  const startProps: Record<string, number> = {};
-  for (const key in props) {
-    startProps[key] = target[key];
-  }
-
-  let timeElapsed = -delaySeconds;
-
-  const tick = () => {
-    timeElapsed += Ticker.shared.elapsedMS / 1000;
-
-    if (timeElapsed < 0) return;
-
-    const progress = Math.min(timeElapsed / durationSeconds, 1);
-    const easedProgress = ease(progress);
-
-    for (const key in props) {
-      const start = startProps[key];
-      const end = (props as Record<string, number>)[key];
-      target[key] = start + (end - start) * easedProgress;
-    }
-
-    if (progress >= 1) {
-      Ticker.shared.remove(tick);
-      if (onComplete) onComplete();
-    }
-  };
-
-  Ticker.shared.add(tick);
-}
+import { SlotLogicManager, SpinConfig } from '@managers/slot-logic-manager';
+import { LuckyMultiplierFeature } from '../features/lucky-multiplier';
+import { LettersFeature } from '../features/letters-feature';
+import { SpinFeature } from '../features/spin-feature';
+import { tween, easeOutBack } from '../utils/animation';
+import { Game } from '@core/game';
 
 export class SlotMachine extends Container {
   private cols = 6;
   private rows = 5;
   private symbolSize = 125;
   private columnWidth = 140;
-  private _isSpinning = false;
+
+  private luckyMultiplier = new LuckyMultiplierFeature();
+  private lettersFeature = new LettersFeature();
+  private spinFeature = new SpinFeature();
+
+
+  private isLuckyMultiplierHighRate = true;
+  private isLettersFeatureActive = false;
+
+  private winProbability = 0.05;
+  private forcedWinLines = 1;
+  private winningChancePerRow = 0.05;
+
+  public get isAutoSpinning(): boolean {
+    return this.spinFeature.isAutoSpinning;
+  }
+
+  public set isAutoSpinning(value: boolean) {
+    this.spinFeature.isAutoSpinning = value;
+  }
+
+  public get lettersRewardsSum(): number {
+    return this.lettersFeature.rewardsSum;
+  }
 
   public get isSpinning(): boolean {
-    return this._isSpinning;
+    return this.spinFeature.isSpinning;
   }
 
   private symbolSets = [
     ['Golden_coin_1', 'Golden_coin_4', 'Silver_coin_1', 'Silver_coin_4', 'Bronze_coin_1'],
-    ['Bank', 'Cell', 'Dynamit', 'Handcuffs', 'Safe']
+    ['Bank', 'Cell', 'Dynamit', 'Handcuffs', 'Safe', 'letter_10', 'letter_J', 'letter_a', 'letter_k', 'letter_q']
   ];
   private currentSetIndex = 0;
+  public get isBankTheme(): boolean {
+    return this.currentSetIndex === 1;
+  }
 
   private framesCache: Map<string, Texture[]> = new Map();
 
   private machineBg: Sprite;
+  private machineGlow: Graphics;
   private reelsContainer: Container;
+  private highlightsContainer: Container;
+  private goldenRowsContainer: Container;
+  private lockedSymbolsContainer: Container;
   private currentGrid: string[][] = [];
-  public onWin?: (symbol: string) => void;
+
+  public onWin?: (wins: { symbol: string, row: number }[]) => void;
+  public onLuckyUpdate?: (linesCount: number, spinsLeft: number) => void;
+  public onLuckyEnd?: (finalLinesCount: number) => void;
   public onSpinEnd?: () => void;
+  public onLetterReward?: (value: number, total: number) => void;
+  public onJAKQ10Win?: (spinsCount: number) => void;
 
   constructor() {
     super();
 
-    // 1. Machine Background Asset
     this.machineBg = Sprite.from(Assets.get('machine_main'));
     this.machineBg.anchor.set(0.5);
     this.machineBg.x = (this.cols * this.symbolSize) / 2;
-    this.machineBg.y = (this.rows * this.symbolSize) / 2 - 20
+    this.machineBg.y = (this.rows * this.symbolSize) / 2 - 20;
     this.machineBg.scale.set(0.8);
+
+    this.machineGlow = new Graphics();
+    this.machineGlow.beginFill(0xFFD700, 0.4);
+    this.machineGlow.drawRect(-this.machineBg.width / 2, -this.machineBg.height / 2, this.machineBg.width, this.machineBg.height);
+    this.machineGlow.endFill();
+    this.machineGlow.filters = [new BlurFilter(60)];
+    this.machineGlow.x = this.machineBg.x;
+    this.machineGlow.y = this.machineBg.y;
+    this.machineGlow.visible = false;
+    this.addChildAt(this.machineGlow, 0);
+
     this.addChild(this.machineBg);
 
-    // 2. Logo Asset
     const logo = Sprite.from(Assets.get('logo'));
     logo.anchor.set(0.5, 0);
     logo.x = (this.cols * this.symbolSize) / 2;
@@ -88,13 +95,32 @@ export class SlotMachine extends Container {
     logo.scale.set(0.4);
     this.addChild(logo);
 
-    // 3. Reels Container
+    const darkBg = new Graphics();
+    darkBg.beginFill(0x000000, 0.6);
+    darkBg.drawRect(-50, 25, this.cols * this.columnWidth, this.rows * this.symbolSize);
+    darkBg.endFill();
+    this.addChild(darkBg);
+
     this.reelsContainer = new Container();
     this.reelsContainer.x = -50;
     this.reelsContainer.y = 25;
     this.addChild(this.reelsContainer);
 
-    // Initial random grid
+    this.highlightsContainer = new Container();
+    this.highlightsContainer.x = -50;
+    this.highlightsContainer.y = 25;
+    this.addChild(this.highlightsContainer);
+
+    this.goldenRowsContainer = new Container();
+    this.goldenRowsContainer.x = -50;
+    this.goldenRowsContainer.y = 25;
+    this.addChild(this.goldenRowsContainer);
+
+    this.lockedSymbolsContainer = new Container();
+    this.lockedSymbolsContainer.x = -50;
+    this.lockedSymbolsContainer.y = 25;
+    this.addChild(this.lockedSymbolsContainer);
+
     for (let i = 0; i < this.cols; i++) {
       this.currentGrid[i] = [];
       for (let j = 0; j < this.rows; j++) {
@@ -113,11 +139,21 @@ export class SlotMachine extends Container {
   }
 
   private getRandomSymbol(): string {
-    const symbols = this.currentSymbols;
-    return symbols[Math.floor(Math.random() * symbols.length)];
+    return SlotLogicManager.getRandomSymbol(this.currentSymbols);
   }
 
-  private createSymbol(sym: string): AnimatedSprite {
+  private createSymbol(sym: string): AnimatedSprite | Sprite {
+    if (sym.startsWith('letter_') || sym.startsWith('spin_')) {
+      const texture = Assets.get(sym);
+      const sprite = new Sprite(texture);
+      sprite.anchor.set(0.5);
+
+      const targetSize = this.symbolSize * 0.95;
+      const scale = Math.min(targetSize / sprite.width, targetSize / sprite.height);
+      sprite.scale.set(scale);
+      return sprite;
+    }
+
     let frames = this.framesCache.get(sym);
 
     if (!frames) {
@@ -174,87 +210,228 @@ export class SlotMachine extends Container {
   }
 
   public spin() {
-    if (this.isSpinning) return;
-    this._isSpinning = true;
+    if (this.spinFeature.isSpinning) return;
 
+    this.spinFeature.isLuckyMultiplierHighRate = this.isLuckyMultiplierHighRate;
+    this.spinFeature.winProbability = this.winProbability;
+    this.spinFeature.forcedWinLines = this.forcedWinLines;
+    this.spinFeature.winningChancePerRow = this.winningChancePerRow;
+    this.lettersFeature.isActive = this.isLettersFeatureActive;
+
+    const wasForced = this.spinFeature.checkLuckyMultiplierTrigger(this.isBankTheme);
+
+    this.startSpinning();
+
+    const nextGrid = this.generateNextGrid();
+    this.animateReels(nextGrid);
+
+    this.spinFeature.resetLuckyMultiplierTrigger(wasForced);
+    this.isLuckyMultiplierHighRate = this.spinFeature.isLuckyMultiplierHighRate;
+  }
+
+  private startSpinning() {
+    this.spinFeature.isSpinning = true;
     AudioManager.playLoop('audio_spin');
-
-    const nextGrid: string[][] = [];
-
-    const winChance = 0.3;
-    const shouldWin = Math.random() < winChance;
-    const forcedWinRow = shouldWin ? Math.floor(Math.random() * this.rows) : -1;
-    const forcedSymbol = shouldWin ? this.getRandomSymbol() : '';
-
-    for (let i = 0; i < this.cols; i++) {
-      nextGrid[i] = [];
-      for (let j = 0; j < this.rows; j++) {
-        if (j === forcedWinRow) {
-          nextGrid[i][j] = forcedSymbol;
-        } else {
-          nextGrid[i][j] = this.getRandomSymbol();
-        }
-      }
-    }
-
     this.reelsContainer.removeChildren();
-    let reelsFinished = 0;
+  }
 
-    for (let i = 0; i < this.cols; i++) {
-      const reel = new Container();
-      reel.x = i * this.columnWidth;
+  public startLuckyMultiplier(initialRows: number[]) {
+    this.luckyMultiplier.start(initialRows, this.cols);
 
-      const scrollCount = 20 + i * 5;
-      const targetY = scrollCount * this.symbolSize;
+    this.machineGlow.visible = true;
+    Game.setFoxGlow(true);
 
-      for (let k = 0; k < this.rows; k++) {
-        const symbol = this.createSymbol(this.currentGrid[i][k]);
-        symbol.x = this.columnWidth / 2;
-        symbol.y = k * this.symbolSize + this.symbolSize / 2;
-        reel.addChild(symbol);
-      }
+    this.updateLockedSymbols();
 
-      for (let k = 0; k < this.rows; k++) {
-        const symbol = this.createSymbol(nextGrid[i][k]);
-        symbol.x = this.columnWidth / 2;
-        symbol.y = -targetY + k * this.symbolSize + this.symbolSize / 2;
-        reel.addChild(symbol);
-      }
+    initialRows.forEach(row => this.highlightWinLine(row, true));
 
-      const blurCount = scrollCount - this.rows;
-      for (let k = 0; k < blurCount; k++) {
-        const symbol = this.createSymbol(this.getRandomSymbol());
-        symbol.x = this.columnWidth / 2;
-        symbol.y = -(k + 1) * this.symbolSize + this.symbolSize / 2;
-        reel.addChild(symbol);
-      }
-
-      this.reelsContainer.addChild(reel);
-
-      tween(
-        reel,
-        { y: targetY },
-        1.5 + i * 0.4,
-        easeOutBack,
-        () => {
-          reelsFinished++;
-          if (reelsFinished === this.cols) {
-            this.currentGrid = nextGrid;
-            this.drawStaticGrid();
-            this.onSpinComplete();
-          }
-        }
-      );
+    if (this.onLuckyUpdate) {
+      this.onLuckyUpdate(this.getFullRowsCount(), this.luckyMultiplier.spinsLeft);
     }
   }
 
-  private onSpinComplete() {
-    this._isSpinning = false;
+  private getFullRowsCount(): number {
+    return this.luckyMultiplier.getFullRowsCount(this.cols, this.rows);
+  }
 
+  private updateLockedSymbols() {
+    this.lockedSymbolsContainer.removeChildren();
+    for (let cell of this.luckyMultiplier.lockedCells) {
+      const [i, j] = cell.split(',').map(Number);
+      const symbol = this.createSymbol('Bank');
+      symbol.x = i * this.columnWidth + this.columnWidth / 2;
+      symbol.y = j * this.symbolSize + this.symbolSize / 2;
+      this.lockedSymbolsContainer.addChild(symbol);
+    }
+  }
+
+
+  public nextLuckySpin() {
+    if (!this.luckyMultiplier.isActive || this.luckyMultiplier.spinsLeft <= 0 || this.isSpinning) return;
+
+    this.luckyMultiplier.nextSpin();
+    this.spin();
+  }
+
+  private generateNextGrid(): string[][] {
+    const config: SpinConfig = {
+      cols: this.cols,
+      rows: this.rows,
+      symbolSets: this.symbolSets,
+      currentSetIndex: this.currentSetIndex,
+      winProbability: this.winProbability,
+      forcedWinLines: this.forcedWinLines,
+      winningChancePerRow: this.winningChancePerRow,
+      isLuckyMultiplierHighRate: this.isLuckyMultiplierHighRate,
+      isLuckyMode: this.luckyMultiplier.isActive,
+      lockedCells: this.luckyMultiplier.lockedCells,
+      isLettersFeatureActive: this.isLettersFeatureActive,
+      isAutoSpinning: this.spinFeature.isAutoSpinning,
+      isBankTheme: this.isBankTheme
+    };
+
+    return SlotLogicManager.generateNextGrid(config);
+  }
+
+  private animateReels(nextGrid: string[][]) {
+    let reelsFinished = 0;
+
+    for (let i = 0; i < this.cols; i++) {
+      const reel = this.createReelContainer(i, nextGrid[i]);
+      this.reelsContainer.addChild(reel);
+
+      const targetY = this.calculateScrollTarget(i);
+
+      tween(reel, { y: targetY }, 1.5 + i * 0.4, easeOutBack, () => {
+        reelsFinished++;
+        if (reelsFinished === this.cols) {
+          this.finalizeSpin(nextGrid);
+        }
+      });
+    }
+  }
+
+  private createReelContainer(colIndex: number, colSymbols: string[]): Container {
+    const reel = new Container();
+    reel.x = colIndex * this.columnWidth;
+
+    const scrollCount = 20 + colIndex * 5;
+    const targetY = scrollCount * this.symbolSize;
+
+    for (let j = 0; j < this.rows; j++) {
+      if (!this.luckyMultiplier.lockedCells.has(`${colIndex},${j}`)) {
+        this.addSymbolToReel(reel, this.currentGrid[colIndex][j], j * this.symbolSize);
+      }
+    }
+
+    for (let j = 0; j < this.rows; j++) {
+      if (!this.luckyMultiplier.lockedCells.has(`${colIndex},${j}`)) {
+        this.addSymbolToReel(reel, colSymbols[j], -targetY + j * this.symbolSize);
+      }
+    }
+
+    const blurCount = scrollCount - this.rows;
+    for (let k = 0; k < blurCount; k++) {
+      this.addSymbolToReel(reel, this.getRandomSymbol(), -(k + 1) * this.symbolSize);
+    }
+
+    return reel;
+  }
+
+  private addSymbolToReel(reel: Container, symbol: string, yPos: number) {
+    const sprite = this.createSymbol(symbol);
+    sprite.x = this.columnWidth / 2;
+    sprite.y = yPos + this.symbolSize / 2;
+    reel.addChild(sprite);
+  }
+
+  private calculateScrollTarget(colIndex: number): number {
+    return (20 + colIndex * 5) * this.symbolSize;
+  }
+
+  private finalizeSpin(nextGrid: string[][]) {
+    this.currentGrid = nextGrid;
+    this.drawStaticGrid();
+    this.onSpinComplete();
+  }
+
+  private onSpinComplete() {
+    this.spinFeature.isSpinning = false;
     AudioManager.stop('audio_spin');
 
-    this.checkWin();
-    if (this.onSpinEnd) this.onSpinEnd();
+    if (this.lettersFeature.isActive) {
+      this.checkLettersReward();
+    }
+
+    if (this.luckyMultiplier.isActive) {
+      this.handleLuckySpinComplete();
+    } else {
+      this.checkWin();
+      if (this.onSpinEnd) this.onSpinEnd();
+    }
+  }
+
+  private checkLettersReward() {
+    const rewardedCells = this.lettersFeature.getRewardedCells(this.currentGrid, this.cols, this.rows);
+    rewardedCells.forEach(cell => this.triggerLetterDraw(cell.col, cell.row));
+  }
+
+  private triggerLetterDraw(col: number, row: number) {
+    const rewardValue = this.lettersFeature.getRandomRewardValue();
+    const rewardAsset = `spin_${rewardValue}`;
+
+    const rewardSprite = this.createSymbol(rewardAsset);
+    rewardSprite.x = col * this.columnWidth + this.columnWidth / 2;
+    rewardSprite.y = row * this.symbolSize + this.symbolSize / 2;
+    rewardSprite.alpha = 0;
+    this.highlightsContainer.addChild(rewardSprite);
+
+    tween(rewardSprite, { alpha: 1 }, 0.5, (t) => t, () => {
+      this.lettersFeature.addReward(rewardValue);
+      if (this.onLetterReward) this.onLetterReward(rewardValue, this.lettersFeature.rewardsSum);
+
+      tween(rewardSprite, { alpha: 0 }, 0.5, (t) => t, () => {
+        rewardSprite.destroy();
+      }, 1.5);
+    });
+  }
+
+  private handleLuckySpinComplete() {
+    const { newSymbols, fullRows } = this.luckyMultiplier.update(this.currentGrid, this.cols, this.rows);
+
+    for (const j of fullRows) {
+      this.highlightWinLine(j, true);
+    }
+
+    if (newSymbols) {
+      this.updateLockedSymbols();
+    }
+
+    if (this.onLuckyUpdate) {
+      this.onLuckyUpdate(this.getFullRowsCount(), this.luckyMultiplier.spinsLeft);
+    }
+
+    if (this.luckyMultiplier.spinsLeft <= 0) {
+      this.finishLuckyMultiplier();
+    } else {
+      if (this.onSpinEnd) this.onSpinEnd();
+    }
+  }
+
+  private finishLuckyMultiplier() {
+    const finalCount = this.luckyMultiplier.getTotalMultiplier(this.cols, this.rows);
+    this.luckyMultiplier.finish();
+
+    this.machineGlow.visible = false;
+    Game.setFoxGlow(false);
+
+    this.highlightsContainer.removeChildren();
+    this.goldenRowsContainer.removeChildren();
+    this.lockedSymbolsContainer.removeChildren();
+
+    if (this.onLuckyEnd) {
+      this.onLuckyEnd(finalCount);
+    }
   }
 
   public toggleSymbols() {
@@ -279,39 +456,102 @@ export class SlotMachine extends Container {
   }
 
   private checkWin() {
+    const wins = SlotLogicManager.checkWins(this.currentGrid, this.cols, this.rows);
 
-    for (let j = 0; j < this.rows; j++) {
-      const firstSymbol = this.currentGrid[0][j];
-      let isLineWin = true;
+    if (wins.length > 0) {
+      if (this.luckyMultiplier.isActive) {
+        wins.forEach(win => {
+          if (win.special === 'JAKQ10') this.handleJAKQ10Win(win.row);
+          else this.highlightWinLine(win.row);
+        });
 
-      for (let i = 1; i < this.cols; i++) {
-        if (this.currentGrid[i][j] !== firstSymbol) {
-          isLineWin = false;
-          break;
+        if (this.onWin) {
+          const normalWins = wins.filter(w => w.symbol) as { symbol: string, row: number }[];
+          if (normalWins.length > 0) this.onWin(normalWins);
         }
-      }
 
-      if (isLineWin) {
-        this.highlightWinLine(j);
-        if (this.onWin) this.onWin(firstSymbol);
+        if (this.onSpinEnd) this.onSpinEnd();
+      } else {
+        this.applyCascade(wins);
       }
+    } else {
+      if (this.onSpinEnd) this.onSpinEnd();
     }
   }
 
-  private highlightWinLine(rowIndex: number) {
+  private applyCascade(wins: any[]) {
+    const normalWins = wins.filter(w => w.symbol) as { symbol: string, row: number }[];
+
+    wins.forEach(win => {
+      if (win.special === 'JAKQ10') this.handleJAKQ10Win(win.row);
+      else this.highlightWinLine(win.row);
+    });
+
+    for (let i = 0; i < this.cols; i++) {
+      const reel = this.reelsContainer.children[i] as Container;
+      for (let j = 0; j < this.rows; j++) {
+        const symbol = reel.children[j];
+        if (symbol) {
+          tween(symbol, { alpha: 0, scale: 0 }, 0.4, (t) => t, () => {
+            symbol.visible = false;
+          });
+        }
+      }
+    }
+
+    setTimeout(() => {
+      this.currentGrid = this.generateNextGrid();
+
+      this.drawStaticGrid();
+
+      for (let i = 0; i < this.cols; i++) {
+        const reel = this.reelsContainer.children[i] as Container;
+        const targetY = reel.y;
+        reel.y -= 300;
+        tween(reel, { y: targetY }, 0.6, easeOutBack);
+      }
+
+      if (normalWins.length > 0 && this.onWin) {
+        this.onWin(normalWins);
+      }
+
+      if (this.onSpinEnd) {
+        this.onSpinEnd();
+      }
+    }, 600);
+  }
+
+  private handleJAKQ10Win(row: number) {
+    this.highlightWinLine(row);
+
+    const rewardValue = this.lettersFeature.getJAKQ10RewardValue();
+
+    if (this.onJAKQ10Win) {
+      this.onJAKQ10Win(rewardValue);
+    }
+  }
+
+  private highlightWinLine(rowIndex: number, permanent: boolean = false) {
     const highlight = new Graphics();
-    highlight.beginFill(0x39FF14, 0.4);
+    const isGoldenRow = this.luckyMultiplier.isActive && this.luckyMultiplier.goldenRows.has(rowIndex);
+
+    let color = 0x39FF14;
+    let opacity = 0.4;
+
+    if (this.luckyMultiplier.isActive || permanent) {
+      color = 0xFFD700;
+      opacity = isGoldenRow ? 0.1 : 0.2;
+    }
+
+    highlight.beginFill(color, opacity);
     highlight.drawRect(0, rowIndex * this.symbolSize, this.cols * this.columnWidth, this.symbolSize);
     highlight.endFill();
-    this.reelsContainer.addChild(highlight);
 
-    tween(
-      highlight,
-      { alpha: 0 },
-      2,
-      (t) => t,
-      () => highlight.destroy(),
-      1
-    );
+    if (permanent || this.luckyMultiplier.isActive) {
+      this.highlightsContainer.addChild(highlight);
+    } else {
+      this.reelsContainer.addChild(highlight);
+      tween(highlight, { alpha: 0 }, 2, (t) => t, () => highlight.destroy(), 1);
+    }
   }
 }

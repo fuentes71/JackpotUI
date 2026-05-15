@@ -20,6 +20,7 @@ export class Game {
   private static persistentLogo: Sprite | null = null;
   private static persistentFox: AnimatedSprite | null = null;
   private static persistentFoxShadow: Graphics | null = null;
+  private static persistentFoxGlow: Graphics | null = null;
 
   private static foxIdleTextures: Texture[] = [];
   private static foxWinTextures: Texture[] = [];
@@ -77,6 +78,10 @@ export class Game {
         if (this.persistentFoxShadow) {
           this.persistentFoxShadow.x = this.persistentFox.x;
           this.persistentFoxShadow.y = this.persistentFox.y - 10;
+        }
+        if (this.persistentFoxGlow) {
+          this.persistentFoxGlow.x = this.persistentFox.x;
+          this.persistentFoxGlow.y = this.persistentFox.y - 50;
         }
       }
     });
@@ -203,6 +208,26 @@ export class Game {
         };
         this.persistentFox.gotoAndPlay(0);
       }
+    }
+  }
+
+  static setFoxGlow(active: boolean): void {
+    if (!this.persistentFox) return;
+
+    if (active) {
+      if (!this.persistentFoxGlow) {
+        this.persistentFoxGlow = new Graphics();
+        this.persistentFoxGlow.beginFill(0xFFD700, 0.4);
+        this.persistentFoxGlow.drawCircle(0, 0, 180);
+        this.persistentFoxGlow.endFill();
+        this.persistentFoxGlow.filters = [new BlurFilter(40)];
+        this.characterContainer.addChildAt(this.persistentFoxGlow, 0);
+      }
+      this.persistentFoxGlow.visible = true;
+      this.persistentFoxGlow.x = this.persistentFox.x;
+      this.persistentFoxGlow.y = this.persistentFox.y - 50;
+    } else {
+      if (this.persistentFoxGlow) this.persistentFoxGlow.visible = false;
     }
   }
 }

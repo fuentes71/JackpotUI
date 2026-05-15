@@ -1,5 +1,5 @@
 import { Container, Sprite, Assets } from 'pixi.js';
-import gsap from 'gsap';
+import { tween, killTweensOf } from '../utils/animation';
 import { AudioManager } from '@managers/audio-manager';
 import { InteractionManager } from '@managers/interaction-manager';
 
@@ -32,7 +32,7 @@ export class UIButton extends Container {
 
     this.on('pointerdown', () => {
       if (this.disabled || !InteractionManager.isInteractive) return;
-      gsap.to(this.iconSprite, { y: 5, duration: 0.1 });
+      tween(this.iconSprite, { y: 5 }, 0.1, (t) => t);
     });
 
     this.on('pointerup', () => {
@@ -40,17 +40,17 @@ export class UIButton extends Container {
 
       AudioManager.play('audio_btn_press');
 
-      gsap.to(this.iconSprite, { y: 0, duration: 0.1 });
+      tween(this.iconSprite, { y: 0 }, 0.1, (t) => t);
       this.onClick();
     });
 
     this.on('pointerupoutside', () => {
       if (this.disabled) return;
-      gsap.to(this.iconSprite, { y: 0, duration: 0.1 });
+      tween(this.iconSprite, { y: 0 }, 0.1, (t) => t);
     });
   }
 
   public destroyComponent(): void {
-    gsap.killTweensOf(this.iconSprite);
+    killTweensOf(this.iconSprite);
   }
 }

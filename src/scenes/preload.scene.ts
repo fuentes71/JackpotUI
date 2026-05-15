@@ -28,6 +28,13 @@ export class PreloadScene extends Container implements IScene {
       'audio_spin': '/assets/sounds/spin_machine.mp3',
       'audio_btn_press': '/assets/sounds/btn_press.mp3',
       'audio_bg_music': '/assets/sounds/music_background.mp3',
+      'letter_10': '/assets/images/letters/letter_10.png',
+      'letter_J': '/assets/images/letters/letter_J.png',
+      'letter_a': '/assets/images/letters/letter_a.png',
+      'letter_k': '/assets/images/letters/letter_k.png',
+      'letter_q': '/assets/images/letters/letter_q.png',
+      'spin_3': '/assets/images/spin_3.png',
+      'spin_8': '/assets/images/spin_8.png',
     };
 
     const coinTypes = ['Golden_coin_1', 'Golden_coin_4', 'Silver_coin_1', 'Silver_coin_4', 'Bronze_coin_1'];
@@ -54,8 +61,5 @@ export class PreloadScene extends Container implements IScene {
   private async transitionToHome(): Promise<void> {
     Game.setLoaderVisible(false);
     SceneManager.goToScene('Game');
-  }
-
-  destroyScene(): void {
   }
 }

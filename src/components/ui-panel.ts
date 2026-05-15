@@ -1,5 +1,5 @@
 import { Container, Text, Assets, Sprite, Graphics } from 'pixi.js';
-import gsap from 'gsap';
+import { tween, killTweensOf } from '../utils/animation';
 
 export class UIPanel extends Container {
   private labelSprite: Sprite;
@@ -51,12 +51,9 @@ export class UIPanel extends Container {
   }
 
   private currentDisplayValue: number = 0;
-  private valueTween: gsap.core.Tween | null = null;
 
   setValue(value: number, animated: boolean = true): Promise<void> {
     const safeValue = isNaN(value) || value === undefined ? 0 : value;
-
-    if (this.valueTween) this.valueTween.kill();
 
     return new Promise((resolve) => {
       if (!animated) {
@@ -66,22 +63,18 @@ export class UIPanel extends Container {
         return;
       }
 
-      // Animação de contagem progressiva
       const obj = { val: this.currentDisplayValue };
-      this.valueTween = gsap.to(obj, {
-        val: safeValue,
-        duration: 0.8,
-        ease: "power1.out",
-        onUpdate: () => {
-          this.currentDisplayValue = Math.floor(obj.val);
-          this.updateText();
+      killTweensOf(obj);
+      tween(obj, { val: safeValue }, 0.5, (t) => t, () => {
+        this.currentDisplayValue = safeValue;
+        this.updateText();
+        resolve();
+      }, 0, () => {
+        this.currentDisplayValue = Math.floor(obj.val);
+        this.updateText();
 
-          this.valueText.scale.set(1.1);
-          gsap.to(this.valueText.scale, { x: 1, y: 1, duration: 0.1 });
-        },
-        onComplete: () => {
-          resolve();
-        }
+        this.valueText.scale.set(1.1);
+        tween(this.valueText.scale, { x: 1, y: 1 }, 0.1, (t) => t);
       });
     });
   }
